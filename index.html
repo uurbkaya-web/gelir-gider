@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Gelir Gider</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{--bg:#f6f5f2;--card:#fff;--tx:#1d1d1b;--mut:#77756f;--line:#e4e2dc;--in:#1b7f4b;--out:#c23b2e;--acc:#2f5bd8;--acc-soft:rgba(47,91,216,.1);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#171716;--card:#222220;--tx:#f0efea;--mut:#9a988f;--line:#34332f;--in:#4cc489;--out:#ef7a6c;--acc:#7b9bff;--acc-soft:rgba(123,155,255,.14)}}
+:root[data-theme="dark"]{--bg:#171716;--card:#222220;--tx:#f0efea;--mut:#9a988f;--line:#34332f;--in:#4cc489;--out:#ef7a6c;--acc:#7b9bff;--acc-soft:rgba(123,155,255,.14)}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+.w{max-width:640px;margin:0 auto;padding:16px}
+h1{font-size:20px;margin:4px 0 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.hdr-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn-hdr{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--tx);font-size:13px;font-weight:600;cursor:pointer;transition:all .15s ease}
+.btn-hdr:hover{border-color:var(--acc);color:var(--acc);background:var(--acc-soft)}
+.btn-hdr.active{background:var(--acc);color:#fff;border-color:var(--acc)}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:5px;margin-bottom:14px}
+.tab-btn{padding:10px 12px;border:0;border-radius:10px;background:transparent;color:var(--mut);font-size:15px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
+.tab-btn.active{background:var(--acc);color:#fff}
+.tab-badge{font-size:11px;padding:2px 6px;border-radius:99px;background:rgba(0,0,0,.08);font-weight:700}
+.tab-btn.active .tab-badge{background:rgba(255,255,255,.22)}
+.c{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.seg button{padding:12px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--tx);font-size:16px;font-weight:600;cursor:pointer}
+.seg button.on.in{background:var(--in);color:#fff;border-color:var(--in)}
+.seg button.on.out{background:var(--out);color:#fff;border-color:var(--out)}
+.seg button.on.tr{background:var(--acc);color:#fff;border-color:var(--acc)}
+input,select,textarea{width:100%;padding:13px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--tx);font-size:16px;margin-bottom:10px}
+input.n{font-size:15px}
+.go{width:100%;padding:14px;border:0;border-radius:10px;background:var(--acc);color:#fff;font-size:17px;font-weight:700;cursor:pointer}
+.go[disabled]{opacity:.5;cursor:not-allowed}
+.g{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:12px 0 4px}
+.r{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--line)}
+.r:first-of-type{border-top:0}
+.r-acc{cursor:pointer;border-radius:10px;padding:10px 8px;margin:0 -8px}
+.r-acc:hover{background:var(--bg)}
+.acc-right{display:flex;align-items:center;gap:6px}
+.acc-chev{color:var(--mut);font-size:16px;font-weight:600}
+.filter-bar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:var(--acc-soft);border:1px solid var(--acc);border-radius:10px;padding:10px 12px;margin-bottom:12px}
+.filter-info{font-size:14px;font-weight:600;color:var(--acc)}
+.filter-clear{padding:6px 10px;border-radius:8px;border:1px solid var(--acc);background:var(--card);color:var(--acc);font-size:12px;font-weight:600;cursor:pointer}
+.m{color:var(--mut);font-size:13px}
+.p{color:var(--in);font-weight:600}.q{color:var(--out);font-weight:600}
+.x{background:none;border:0;color:var(--mut);font-size:18px;padding:0 4px;cursor:pointer}
+.lk{background:none;border:0;color:var(--acc);font-size:14px;cursor:pointer}
+.rn{display:grid;grid-template-columns:1fr 120px 28px;gap:8px;align-items:start}.rn input{font-size:15px;padding:9px;margin:0 0 6px}
+#st{font-size:12px;color:var(--mut);text-align:center;margin:8px 0}
+.tot{display:flex;justify-content:space-between;font-weight:700;padding-top:8px;border-top:2px solid var(--line);margin-top:6px}
+.more-btn{width:100%;margin-top:10px;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--tx);font-size:14px;font-weight:600;cursor:pointer}
+.auth-box{max-width:440px;margin:48px auto}
+</style>
+</head>
+<body>
+<div class="w">
+  <div class="c auth-box" id="authView">
+    <div class="g" style="margin-top:0">Kişisel Kasa Girişi</div>
+    <p class="m" style="margin-bottom:12px">Verilere yalnızca senin Google hesabın erişebilir. İstersen Firestore'a yazmadan önce kasa parolasıyla AES-GCM şifreleme açabilirsin.</p>
+    <input id="vaultPass" type="password" placeholder="İsteğe bağlı şifreleme parolası (boş bırakılabilir)">
+    <button class="go" id="btnGoogle" type="button">Google ile Giriş Yap</button>
+    <div id="authErr" class="m" style="color:var(--out);margin-top:8px"></div>
+  </div>
+
+  <div id="appView" style="display:none">
+    <h1>
+      Gelir &amp; Gider
+      <span class="hdr-actions">
+        <button class="btn-hdr" id="im" type="button">📥 İçe aktar</button>
+        <button class="btn-hdr" id="ed" type="button">✏️ Hesapları düzenle</button>
+        <button class="btn-hdr" id="btnLock" type="button">🔒 Kilit</button>
+        <button class="btn-hdr" id="btnLogout" type="button">Çıkış</button>
+      </span>
+    </h1>
+
+    <div class="tabs" role="tablist">
+      <button class="tab-btn active" id="tabGenel" type="button" role="tab" aria-selected="true">Genel</button>
+      <button class="tab-btn" id="tabHist" type="button" role="tab" aria-selected="false">
+        Son işlemler <span class="tab-badge" id="histBadge">0</span>
+      </button>
+    </div>
+
+    <div id="viewGenel">
+      <div class="c" id="form">
+        <div class="seg"><button class="out on" id="bo" type="button">Gider</button><button class="in" id="bi" type="button">Gelir</button><button class="tr" id="bt" type="button">Transfer</button></div>
+        <input id="amt" type="number" inputmode="decimal" step="0.01" placeholder="Tutar (₺)">
+        <div class="m" id="l1" style="display:none">Kaynak hesap (para buradan çıkar)</div>
+        <select id="acc"></select>
+        <select id="inst" style="display:none"></select>
+        <div class="m" id="l2" style="display:none">Hedef hesap (para buraya girer; borç ödemesinde borç hesabını seç)</div>
+        <select id="acc2" style="display:none"></select>
+        <input class="n" id="note" placeholder="Not (isteğe bağlı)">
+        <button class="go" id="add" disabled type="button">Kaydet</button>
+      </div>
+
+      <div class="c" id="imp" style="display:none">
+        <div class="g" style="margin-top:0">Ekstre içe aktar</div>
+        <div class="m" style="margin-bottom:8px">Bankadan indirdiğin hesap hareketleri dosyasını (.xls, .xlsx, .csv, .pdf) seç.</div>
+        <select id="impAcc"></select>
+        <input type="file" id="impFile" class="n" accept=".xls,.xlsx,.csv,.pdf">
+        <button class="lk" id="impPaste" style="margin-bottom:6px" type="button">PDF okunmazsa: metni yapıştır</button>
+        <textarea id="impTxt" rows="5" style="display:none" placeholder="Ekstre PDF'indeki metni buraya yapıştır"></textarea>
+        <div id="impInfo" class="m" style="margin-bottom:8px"></div>
+        <button class="go" id="impGo" disabled type="button">İçe aktar</button>
+        <div id="impRec"></div>
+      </div>
+
+      <div class="c" id="bal"></div>
+      <div class="c" id="insts" style="display:none"></div>
+    </div>
+
+    <div id="viewHist" style="display:none">
+      <div class="c" id="hist"></div>
+    </div>
+  </div>
+
+  <div id="st"></div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, deleteDoc, onSnapshot, collection, query, orderBy, enableIndexedDbPersistence } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+const FIREBASE_CONFIG = {
+  apiKey: "BURAYA_API_KEY",
+  authDomain: "BURAYA_PROJECT_ID.firebaseapp.com",
+  projectId: "BURAYA_PROJECT_ID",
+  storageBucket: "BURAYA_PROJECT_ID.appspot.com",
+  messagingSenderId: "BURAYA_SENDER_ID",
+  appId: "BURAYA_APP_ID"
+};
+
+const GROUPS=[["bank","Banka hesapları"],["card","Kredi kartları"],["inv","Yatırım hesapları"],["debt","Borç / Alacak"]];
+const DEF=[["bank","Banka 1"],["bank","Banka 2"],["bank","Banka 3"],["card","Kart 1"],["card","Kart 2"],["card","Kart 3"],["inv","Yatırım 1"],["inv","Yatırım 2"],["inv","Yatırım 3"],["inv","Yatırım 4"],["debt","Borç 1"],["debt","Borç 2"]]
+  .map((a,i)=>({id:"a"+i,group:a[0],name:a[1],open:0}));
+
+let cfg=DEF.map(a=>({...a})),txs=[],type="out",editing=false,adding=false,editTx=null,store=null,uid=null,cryptoKey=null,pendingPass="";
+let activeTab="genel",filterAccId=null,showAllTx=false,unsubCfg=null,unsubTx=null;
+const $=id=>document.getElementById(id);
+const fmt=n=>new Intl.NumberFormat("tr-TR",{style:"currency",currency:"TRY"}).format(n);
+const isDebt=g=>g==="card"||g==="debt";
+const status=t=>{$("st").textContent=t};
+
+/* İsteğe bağlı istemci taraflı AES-GCM şifreleme (cihazlar arası sabit salt ile) */
+function makeSalt(){
+  return btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))));
+}
+async function deriveKey(password, saltB64){
+  const enc=new TextEncoder();
+  const salt=Uint8Array.from(atob(saltB64),c=>c.charCodeAt(0));
+  const baseKey=await crypto.subtle.importKey("raw",enc.encode(password),"PBKDF2",false,["deriveKey"]);
+  const key=await crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:150000,hash:"SHA-256"},baseKey,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
+  return{key,salt:saltB64};
+}
+async function maybeEncrypt(payload){
+  if(!cryptoKey)return payload;
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const data=new TextEncoder().encode(JSON.stringify(payload));
+  const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv},cryptoKey.key,data);
+  return{_enc:1,salt:cryptoKey.salt,iv:btoa(String.fromCharCode(...iv)),ct:btoa(String.fromCharCode(...new Uint8Array(ct)))};
+}
+async function maybeDecrypt(docData){
+  if(!docData||!docData._enc)return docData;
+  if(!cryptoKey)throw new Error("Kasa parolası gerekli");
+  const iv=Uint8Array.from(atob(docData.iv),c=>c.charCodeAt(0));
+  const ct=Uint8Array.from(atob(docData.ct),c=>c.charCodeAt(0));
+  const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv},cryptoKey.key,ct);
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+
+const app=initializeApp(FIREBASE_CONFIG);
+const auth=getAuth(app);
+const db=getFirestore(app);
+enableIndexedDbPersistence(db).catch(()=>{});
+
+$("btnGoogle").onclick=async()=>{
+  $("authErr").textContent="";
+  pendingPass=$("vaultPass").value.trim();
+  try{
+    await signInWithPopup(auth,new GoogleAuthProvider());
+  }catch(e){$("authErr").textContent=e.message||"Giriş başarısız";}
+};
+$("btnLogout").onclick=()=>signOut(auth);
+$("btnLock").onclick=()=>{cryptoKey=null;pendingPass="";signOut(auth)};
+
+function setTab(tab){
+  activeTab=tab;
+  const isGenel=tab==="genel";
+  $("viewGenel").style.display=isGenel?"":"none";
+  $("viewHist").style.display=isGenel?"none":"";
+  $("tabGenel").classList.toggle("active",isGenel);
+  $("tabHist").classList.toggle("active",!isGenel);
+  render();
+}
+$("tabGenel").onclick=()=>setTab("genel");
+$("tabHist").onclick=()=>setTab("hist");
+
+const rdy={c:false,t:false};const upds={};let lastRun="";
+function dkey(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function accrue(){
+  if(!rdy.c||!rdy.t||editing||!store)return;
+  const today=new Date(),tk=dkey(today);if(lastRun===tk)return;lastRun=tk;
+  const w=txs.slice(),add=[];let ch=false;
+  const y=new Date(today.getFullYear(),today.getMonth(),today.getDate()-1);
+  cfg.forEach(a=>{
+    if(!(a.rate>0)||!a.lastAcc||a.group!=="bank")return;
+    const p=a.lastAcc.split("-").map(Number);
+    let d=new Date(p[0],p[1]-1,p[2]+1),n=0;
+    while(d<=y&&n<400){
+      const k=dkey(d),st=d.getTime();
+      let bal=Number(a.open)||0;
+      w.forEach(t=>{if(t.ts>=st)return;if(t.type==="tr"){if(t.acc===a.id)bal-=t.amt;if(t.to===a.id)bal+=t.amt}else if(t.acc===a.id)bal+=t.type==="in"?t.amt:-t.amt});
+      const net=Math.round(bal*a.rate/100/365*(1-(a.tax||0)/100)*100)/100;
+      if(bal>0&&net>=0.01){const t={id:"i_"+a.id+"_"+k,acc:a.id,type:"in",amt:net,note:"Günlük faiz",ts:new Date(d.getFullYear(),d.getMonth(),d.getDate(),23,59).getTime(),auto:true};w.push(t);add.push(t)}
+      d=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1);n++;
+    }
+    if(n>0){a.lastAcc=dkey(new Date(d.getFullYear(),d.getMonth(),d.getDate()-1));ch=true}
+  });
+  if(ch){store.saveCfg();add.forEach(t=>store.addTx(t))}
+}
+
+onAuthStateChanged(auth,async user=>{
+  if(unsubCfg)unsubCfg();if(unsubTx)unsubTx();
+  if(!user){
+    uid=null;store=null;cryptoKey=null;
+    $("authView").style.display="";$("appView").style.display="none";
+    status("Oturum bekleniyor");return;
+  }
+  uid=user.uid;
+  const base="users/"+uid;
+  if(pendingPass){
+    const metaRef=doc(db,base,"cfg","meta");
+    const metaSnap=await getDoc(metaRef).catch(()=>null);
+    let salt=metaSnap&&metaSnap.exists()?metaSnap.data().salt:null;
+    if(!salt){salt=makeSalt();await setDoc(metaRef,{salt});}
+    cryptoKey=await deriveKey(pendingPass,salt);
+    pendingPass="";
+  }
+  $("authView").style.display="none";$("appView").style.display="";
+  store={
+    saveCfg:async()=>setDoc(doc(db,base,"cfg","main"),await maybeEncrypt({accounts:cfg})),
+    addTx:async t=>setDoc(doc(db,base,"tx",t.id),await maybeEncrypt(t)),
+    updTx:async t=>setDoc(doc(db,base,"tx",t.id),await maybeEncrypt(t)),
+    delTx:async id=>deleteDoc(doc(db,base,"tx",id))
+  };
+  unsubCfg=onSnapshot(doc(db,base,"cfg","main"),async s=>{
+    if(s.exists()){
+      try{const d=await maybeDecrypt(s.data());cfg=d.accounts||cfg;if(!editing)render()}
+      catch(e){status("Şifre çözülemedi — çıkış yapıp kasa parolasını kontrol et")}
+    }
+    rdy.c=!s.metadata.fromCache;accrue();
+  },()=>status("Bağlantı sorunu"));
+  unsubTx=onSnapshot(query(collection(db,base,"tx"),orderBy("ts","desc")),async snap=>{
+    const items=[];
+    for(const d of snap.docs){
+      try{items.push({...await maybeDecrypt(d.data()),id:d.id})}
+      catch(e){status("Bazı işlemler çözülemedi")}
+    }
+    txs=items;render();rdy.t=!snap.metadata.fromCache;accrue();
+  },()=>status("Bağlantı sorunu"));
+  status((cryptoKey?"Şifreli · ":"")+user.email+" ile senkronize");
+  render();
+});
+
+function balances(upto){
+  const b={};cfg.forEach(a=>b[a.id]=Number(a.open)||0);
+  txs.forEach(t=>{if(upto&&t.ts>upto)return;if(t.type==="tr"){if(b[t.acc]!==undefined)b[t.acc]-=t.amt;if(b[t.to]!==undefined)b[t.to]+=t.amt}else if(b[t.acc]!==undefined)b[t.acc]+=t.type==="in"?t.amt:-t.amt});
+  return b;
+}
+function renderInst(){
+  const box=$("insts");box.textContent="";
+  const now=new Date(),list=[];
+  txs.forEach(t=>{if(!(t.inst>1)||t.type!=="out")return;
+    const d=new Date(t.ts);let el=(now.getFullYear()-d.getFullYear())*12+now.getMonth()-d.getMonth();if(now.getDate()<d.getDate())el--;
+    el=Math.max(0,el);if(el>=t.inst)return;
+    const a=cfg.find(x=>x.id===t.acc);if(!a)return;
+    list.push({t,a,left:t.inst-el,per:t.amt/t.inst});
+  });
+  if(!list.length){box.style.display="none";return}
+  box.style.display="";
+  const h=document.createElement("div");h.className="g";h.style.marginTop="0";h.textContent="Aktif taksitler";box.appendChild(h);
+  let mo=0,rem=0;
+  list.sort((p,q)=>p.a.name.localeCompare(q.a.name)).forEach(({t,a,left,per})=>{
+    mo+=per;rem+=per*left;
+    const r=document.createElement("div");r.className="r";
+    const L=document.createElement("div");const l1=document.createElement("div");l1.textContent=a.name+(t.note?" · "+t.note:"");
+    const l2=document.createElement("div");l2.className="m";l2.textContent=left+"/"+t.inst+" taksit kaldı · aylık "+fmt(per);L.append(l1,l2);
+    const R=document.createElement("span");R.className="q";R.textContent=fmt(per*left);r.append(L,R);box.appendChild(r)});
+  const tt=document.createElement("div");tt.className="tot";
+  tt.innerHTML=`<span>Aylık taksit toplamı</span><span>${fmt(mo)}</span>`;box.appendChild(tt);
+  const n=document.createElement("div");n.className="m";n.style.marginTop="6px";n.textContent="Kalan toplam taksit borcu: "+fmt(rem);box.appendChild(n);
+}
+function render(){
+  if(!uid)return;
+  txs.sort((x,y)=>y.ts-x.ts);
+  $("histBadge").textContent=txs.length;
+  cfg.forEach(a=>{if(a.group==="card"&&a.open>0)a.open=-a.open});
+  [["acc",0],["acc2",1]].forEach(([sid,def])=>{const sel=$(sid),cur=sel.value;
+    sel.innerHTML="";
+    GROUPS.forEach(([g,l])=>{const og=document.createElement("optgroup");og.label=l;
+      cfg.filter(a=>a.group===g).forEach(a=>{const o=document.createElement("option");o.value=a.id;o.textContent=a.name;og.appendChild(o)});sel.appendChild(og)});
+    if(cur&&cfg.some(a=>a.id===cur))sel.value=cur;else if(cfg[def])sel.value=cfg[def].id});
+  syncInst();fillImp();
+  const b=balances(),el=$("bal");el.textContent="";
+  if(editing){
+    GROUPS.forEach(([g,l])=>{const h=document.createElement("div");h.className="g";h.textContent=l;el.appendChild(h);
+      cfg.filter(a=>a.group===g).forEach(a=>{const row=document.createElement("div");row.className="rn";
+        const n=document.createElement("input"),o=document.createElement("input"),d=document.createElement("button");
+        n.value=a.name;o.type="number";o.inputMode="decimal";o.step="0.01";
+        const dv=isDebt(g)?Math.abs(Number(a.open)||0):(Number(a.open)||0);o.value=dv||"";
+        n.oninput=()=>a.name=n.value;
+        o.oninput=()=>{const v=Number(o.value)||0;if(g==="debt"){a.sg=a.sg??(a.open>0?1:-1);a.open=a.sg*Math.abs(v)}else a.open=g==="card"?-Math.abs(v):v;if(upds[a.id])upds[a.id]()};
+        d.className="x";d.textContent="×";d.onclick=()=>{cfg=cfg.filter(x=>x.id!==a.id);render()};
+        row.append(n,o,d);el.appendChild(row);
+      });
+      const ad=document.createElement("button");ad.className="lk";ad.textContent="+ Hesap ekle";
+      ad.onclick=()=>{cfg.push({id:"a"+Date.now().toString(36),group:g,name:"Yeni hesap",open:0});store.saveCfg();render()};
+      el.appendChild(ad)});
+    const s=document.createElement("button");s.className="go";s.textContent="Kaydet";
+    s.onclick=()=>{editing=false;$("ed").classList.remove("active");store.saveCfg();render();accrue()};el.appendChild(s);
+  }else{
+    let net=0;
+    GROUPS.forEach(([g,l])=>{const h=document.createElement("div");h.className="g";h.textContent=l+(g==="card"?" (borç)":"");el.appendChild(h);
+      cfg.filter(a=>a.group===g).forEach(a=>{const v=a.group==="card"?-b[a.id]:b[a.id];if(a.inc!==false)net+=b[a.id];
+        const r=document.createElement("div");r.className="r r-acc";
+        r.onclick=()=>{filterAccId=a.id;showAllTx=true;setTab("hist")};
+        const s1=document.createElement("span");s1.textContent=a.name+(a.inc===false?" · toplam dışı":"");
+        const rightWrap=document.createElement("span");rightWrap.className="acc-right";
+        const s2=document.createElement("span");s2.textContent=g==="debt"?fmt(Math.abs(v))+(v>0?" alacak":v<0?" borç":""):fmt(v);
+        if(g==="card"&&v>0)s2.className="q";if(g==="debt"&&v!==0)s2.className=v>0?"p":"q";
+        rightWrap.append(s2,Object.assign(document.createElement("span"),{className:"acc-chev",textContent:"›"}));
+        r.append(s1,rightWrap);el.appendChild(r)})});
+    const t=document.createElement("div");t.className="tot";t.innerHTML=`<span>Net durum</span><span>${fmt(net)}</span>`;el.appendChild(t);
+    const nb=document.createElement("button");nb.className="lk";nb.style.marginTop="8px";nb.textContent=adding?"Vazgeç":"+ Yeni hesap ekle";
+    nb.onclick=()=>{adding=!adding;render()};el.appendChild(nb);
+    if(adding){
+      const f=document.createElement("div");f.style.marginTop="8px";
+      const gs=document.createElement("select");GROUPS.forEach(([g,l])=>gs.append(new Option(l,g)));
+      const nn=document.createElement("input");nn.placeholder="Hesap adı";
+      const nv=document.createElement("input");nv.type="number";nv.step="0.01";nv.placeholder="Mevcut bakiye";
+      const sv=document.createElement("button");sv.className="go";sv.textContent="Hesabı ekle";
+      sv.onclick=()=>{const name=nn.value.trim();if(!name)return;const v=Number(nv.value)||0,g=gs.value;
+        cfg.push({id:"a"+Date.now().toString(36),group:g,name,open:g==="card"?-Math.abs(v):v});adding=false;store.saveCfg();render()};
+      f.append(gs,nn,nv,sv);el.appendChild(f);
+    }
+  }
+  renderInst();
+  const hs=$("hist");hs.textContent="";
+  const filtered=filterAccId?txs.filter(t=>t.acc===filterAccId||t.to===filterAccId):txs;
+  const fAcc=filterAccId?cfg.find(x=>x.id===filterAccId):null;
+  if(filterAccId&&fAcc){
+    const fb=document.createElement("div");fb.className="filter-bar";
+    fb.innerHTML=`<span class="filter-info">${fAcc.name} (${filtered.length})</span>`;
+    const fc=document.createElement("button");fc.className="filter-clear";fc.textContent="Temizle";fc.onclick=()=>{filterAccId=null;render()};
+    fb.appendChild(fc);hs.appendChild(fb);
+  }
+  filtered.slice(0,showAllTx?filtered.length:40).forEach(t=>{
+    const a=cfg.find(x=>x.id===t.acc),a2=cfg.find(x=>x.id===t.to);
+    const r=document.createElement("div");r.className="r";
+    const L=document.createElement("div");
+    L.innerHTML=`<div>${(a?a.name:"(silinmiş)")+(t.type==="tr"?" → "+(a2?a2.name:"(silinmiş)"):"")+(t.note?" · "+t.note:"")}</div><div class="m">${new Date(t.ts).toLocaleDateString("tr-TR",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}</div>`;
+    const R=document.createElement("div");
+    const v=document.createElement("span");v.className=t.type==="in"?"p":t.type==="tr"?"m":"q";
+    v.textContent=(t.type==="in"?"+":t.type==="tr"?"⇄ ":"−")+fmt(t.amt);
+    const x=document.createElement("button");x.className="x";x.textContent="×";x.onclick=()=>store.delTx(t.id);
+    R.append(v,x);r.append(L,R);hs.appendChild(r);
+  });
+}
+
+function setType(t){type=t;[["out","bo"],["in","bi"],["tr","bt"]].forEach(([k,id])=>$(id).classList.toggle("on",t===k));
+  const x=t==="tr";$("acc2").style.display=x?"":"none";$("l1").style.display=x?"":"none";$("l2").style.display=x?"":"none";$("add").textContent=x?"Transfer yap":"Kaydet";syncInst()}
+$("bo").onclick=()=>setType("out");$("bi").onclick=()=>setType("in");$("bt").onclick=()=>setType("tr");
+[1,2,3,4,5,6,7,8,9,10,11,12,18,24].forEach(n=>$("inst").append(new Option(n===1?"Peşin (tek çekim)":n+" taksit",n)));
+function syncInst(){const a=cfg.find(x=>x.id===$("acc").value);const show=type==="out"&&a&&a.group==="card";$("inst").style.display=show?"":"none";if(!show)$("inst").value="1"}
+$("acc").onchange=syncInst;
+$("amt").oninput=()=>$("add").disabled=!(parseFloat($("amt").value)>0);
+$("add").onclick=async()=>{
+  const amt=parseFloat($("amt").value);if(!(amt>0)||!store)return;
+  const t={id:"t"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),acc:$("acc").value,type,amt,note:$("note").value.trim(),ts:Date.now()};
+  if(type==="tr")t.to=$("acc2").value;
+  if($("inst").style.display!=="none"&&Number($("inst").value)>1)t.inst=Number($("inst").value);
+  await store.addTx(t);$("amt").value="";$("note").value="";$("add").disabled=true;
+};
+$("ed").onclick=()=>{editing=!editing;$("ed").classList.toggle("active",editing);render()};
+function fillImp(){const s=$("impAcc"),cur=s.value;s.innerHTML="";[["bank","Banka hesapları"],["card","Kredi kartları"]].forEach(([g,l])=>{const og=document.createElement("optgroup");og.label=l;cfg.filter(a=>a.group===g).forEach(a=>og.append(new Option(a.name,a.id)));s.appendChild(og)});if(cur)s.value=cur}
+$("im").onclick=()=>{const p=$("imp");const open=p.style.display==="none";p.style.display=open?"":"none";$("im").classList.toggle("active",open);fillImp()};
+</script>
+</body>
+</html>
