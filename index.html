@@ -124,7 +124,7 @@ import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChang
 import { getFirestore, doc, getDoc, setDoc, deleteDoc, onSnapshot, collection, query, orderBy, enableIndexedDbPersistence } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const FIREBASE_CONFIG = {
-  apiKey: "AIzaSyA5_MIOvikx-4ZFgD1uO9sCwSDUzslV2_Y",
+  apiKey: "AIzaSyB9LkCas7-dnFuaYPGvUfyCAzSsNcc6gPw",
   authDomain: "gelirim-giderim.firebaseapp.com",
   projectId: "gelirim-giderim",
   storageBucket: "gelirim-giderim.firebasestorage.app",
@@ -231,11 +231,15 @@ onAuthStateChanged(auth,async user=>{
   uid=user.uid;
   const base="users/"+uid;
   if(pendingPass){
-    const metaRef=doc(db,base,"cfg","meta");
-    const metaSnap=await getDoc(metaRef).catch(()=>null);
-    let salt=metaSnap&&metaSnap.exists()?metaSnap.data().salt:null;
-    if(!salt){salt=makeSalt();await setDoc(metaRef,{salt});}
-    cryptoKey=await deriveKey(pendingPass,salt);
+    try{
+      const metaRef=doc(db,base,"cfg","meta");
+      const metaSnap=await getDoc(metaRef);
+      let salt=metaSnap&&metaSnap.exists()?metaSnap.data().salt:null;
+      if(!salt){salt=makeSalt();await setDoc(metaRef,{salt});}
+      cryptoKey=await deriveKey(pendingPass,salt);
+    }catch(e){
+      status("Şifreleme anahtarı hazırlanamadı");
+    }
     pendingPass="";
   }
   $("authView").style.display="none";$("appView").style.display="";
@@ -367,6 +371,12 @@ function render(){
     const x=document.createElement("button");x.className="x";x.textContent="×";x.onclick=()=>store.delTx(t.id);
     R.append(v,x);r.append(L,R);hs.appendChild(r);
   });
+  if(!showAllTx&&filtered.length>40){
+    const mb=document.createElement("button");mb.className="more-btn";mb.type="button";
+    mb.textContent=`Tümünü göster (${filtered.length - 40} işlem daha)`;
+    mb.onclick=()=>{showAllTx=true;render()};
+    hs.appendChild(mb);
+  }
 }
 
 function setType(t){type=t;[["out","bo"],["in","bi"],["tr","bt"]].forEach(([k,id])=>$(id).classList.toggle("on",t===k));
@@ -386,6 +396,7 @@ $("add").onclick=async()=>{
 $("ed").onclick=()=>{editing=!editing;$("ed").classList.toggle("active",editing);render()};
 function fillImp(){const s=$("impAcc"),cur=s.value;s.innerHTML="";[["bank","Banka hesapları"],["card","Kredi kartları"]].forEach(([g,l])=>{const og=document.createElement("optgroup");og.label=l;cfg.filter(a=>a.group===g).forEach(a=>og.append(new Option(a.name,a.id)));s.appendChild(og)});if(cur)s.value=cur}
 $("im").onclick=()=>{const p=$("imp");const open=p.style.display==="none";p.style.display=open?"":"none";$("im").classList.toggle("active",open);fillImp()};
+$("impPaste").onclick=()=>{const ta=$("impTxt");ta.style.display=ta.style.display==="none"?"":"none"};
 </script>
 </body>
 </html>
